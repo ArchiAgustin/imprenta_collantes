@@ -58,7 +58,7 @@ namespace ProyectoFinal.Controllers
         // GET: Proveedors/Create
         public async Task<IActionResult> Create()
         {
-            await _identificacion.CargarCatalogosAsync(this, null);
+            await CargarCatalogosAsync(null);
             return View();
         }
 
@@ -75,7 +75,7 @@ namespace ProyectoFinal.Controllers
                 await _catalogo.CrearAsync(proveedor);
                 return RedirectToAction(nameof(Index));
             }
-            await _identificacion.CargarCatalogosAsync(this, proveedor.UbigeoCodigo);
+            await CargarCatalogosAsync(proveedor.UbigeoCodigo);
             return View(proveedor);
         }
 
@@ -92,7 +92,7 @@ namespace ProyectoFinal.Controllers
             {
                 return NotFound();
             }
-            await _identificacion.CargarCatalogosAsync(this, proveedor.UbigeoCodigo);
+            await CargarCatalogosAsync(proveedor.UbigeoCodigo);
             return View(proveedor);
         }
 
@@ -130,7 +130,7 @@ namespace ProyectoFinal.Controllers
                 }
                 return RedirectToAction(nameof(Index));
             }
-            await _identificacion.CargarCatalogosAsync(this, proveedor.UbigeoCodigo);
+            await CargarCatalogosAsync(proveedor.UbigeoCodigo);
             return View(proveedor);
         }
 
@@ -165,6 +165,10 @@ namespace ProyectoFinal.Controllers
             }
             return RedirectToAction(nameof(Index));
         }
+
+        // CR-03: el servicio devuelve un objeto tipado y el controlador lo entrega a la vista.
+        private async Task CargarCatalogosAsync(string? ubigeoCodigo) =>
+            ViewData[CatalogosIdentificacion.ClaveVista] = await _identificacion.CargarCatalogosAsync(ubigeoCodigo);
 
         private static string? NormalizarFiltro(string? value) =>
             string.IsNullOrWhiteSpace(value) ? null : value.Trim();

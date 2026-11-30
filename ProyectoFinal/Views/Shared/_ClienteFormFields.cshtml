@@ -1,7 +1,7 @@
 @model ProyectoFinal.Models.Cliente
 @using ProyectoFinal.Models
 @{
-    var tipos = (IEnumerable<DocumentoIdentidadTipo>)ViewBag.TiposDocumento;
+    var tipos = ((ProyectoFinal.Services.CatalogosIdentificacion)ViewData[ProyectoFinal.Services.CatalogosIdentificacion.ClaveVista]!).TiposDocumento;
 }
 <div class="identity-form-grid">
     <div class="form-group">

@@ -128,6 +128,10 @@ builder.Services.AddScoped<ITransaccionIdentidadService, TransaccionIdentidadSer
 builder.Services.AddScoped<IPermisosMatrizService, PermisosMatrizService>();
 builder.Services.AddScoped<IMenusAdminService, MenusAdminService>();
 builder.Services.AddScoped<ITramosDescuentoService, TramosDescuentoService>();
+// CR-03: una estrategia por tipo de documento; IdentificacionService recibe IEnumerable<IReglaDocumento>.
+builder.Services.AddSingleton<IReglaDocumento, ReglaDni>();
+builder.Services.AddSingleton<IReglaDocumento, ReglaRuc>();
+builder.Services.AddSingleton<IReglaDocumento, ReglaCarneExtranjeria>(); // CR-04
 builder.Services.AddScoped<IdentificacionService>();
 builder.Services.AddScoped<IUbigeoConsultaService>(services => services.GetRequiredService<IdentificacionService>());
 builder.Services.AddScoped<FichaComercialService>();

@@ -4,8 +4,12 @@ using ProyectoFinal.Models;
 
 namespace ProyectoFinal.Services;
 
-public sealed class IdentificacionService(ApplicationDbContext db) : IUbigeoConsultaService
+public sealed class IdentificacionService(ApplicationDbContext db, IEnumerable<IReglaDocumento> reglas) : IUbigeoConsultaService
 {
+    // La regla se elige por código desde las estrategias registradas (sin switch).
+    private readonly Dictionary<string, IReglaDocumento> _reglas = reglas.ToDictionary(regla => regla.Codigo);
+    private List<string> CodigosPermitidos => _reglas.Keys.ToList();
+
     public async Task<IReadOnlyList<UbigeoHijo>?> HijosAsync(string parent)
     {
         if (!await db.Ubigeos.AnyAsync(item => item.Codigo == parent)) return null;
@@ -24,16 +28,17 @@ public sealed class IdentificacionService(ApplicationDbContext db) : IUbigeoCons
 
         if (string.IsNullOrWhiteSpace(cliente.Nombre))
             errors.AddModelError(nameof(cliente.Nombre), "Ingresa el nombre o la razón social.");
-        var tipo = await db.DocumentoIdentidadTipos.AsNoTracking()
-            .FirstOrDefaultAsync(item => item.IdDocumentoIdentidadTipo == cliente.IdDocumentoIdentidadTipo
-                && item.Estado && !item.Eliminado && (item.Codigo == "1" || item.Codigo == "6"));
+        var tipo = await BuscarTipoPermitidoAsync(cliente.IdDocumentoIdentidadTipo);
         if (tipo is null)
             errors.AddModelError(nameof(cliente.IdDocumentoIdentidadTipo), "Selecciona DNI o RUC.");
-        else if (!ValidadorDocumentoIdentidad.EsValidoCliente(cliente.NumeroDocumento, tipo.Codigo))
-            errors.AddModelError(nameof(cliente.NumeroDocumento), $"Ingresa un {(tipo.Codigo == "1" ? "DNI de 8" : "RUC de 11")} dígitos.");
-        else if (await db.Cliente.AnyAsync(item => item.IdDocumentoIdentidadTipo == tipo.IdDocumentoIdentidadTipo
-            && item.NumeroDocumento == cliente.NumeroDocumento && item.IdCliente != excluirId))
-            errors.AddModelError(nameof(cliente.NumeroDocumento), "Ya existe un cliente con este documento.");
+        else
+        {
+            var regla = _reglas[tipo.Codigo];
+            await ValidarNumeroDocumentoAsync(cliente.NumeroDocumento, regla,
+                () => db.Cliente.AnyAsync(item => item.IdDocumentoIdentidadTipo == tipo.IdDocumentoIdentidadTipo
+                    && item.NumeroDocumento == cliente.NumeroDocumento && item.IdCliente != excluirId),
+                regla.MensajeError, "Ya existe un cliente con este documento.", errors);
+        }
 
         if (tipo?.Codigo == "6" && string.IsNullOrWhiteSpace(cliente.Direccion))
             errors.AddModelError(nameof(cliente.Direccion), "La dirección es obligatoria para clientes con RUC.");
@@ -58,23 +63,31 @@ public sealed class IdentificacionService(ApplicationDbContext db) : IUbigeoCons
                 .Where(item => item.Codigo == "6" && item.Estado && !item.Eliminado)
                 .Select(item => (int?)item.IdDocumentoIdentidadTipo).FirstOrDefaultAsync();
         }
-        var tipo = await db.DocumentoIdentidadTipos.AsNoTracking()
-            .FirstOrDefaultAsync(item => item.IdDocumentoIdentidadTipo == proveedor.IdDocumentoIdentidadTipo
-                && item.Estado && !item.Eliminado && (item.Codigo == "1" || item.Codigo == "4" || item.Codigo == "6"));
+        var tipo = await BuscarTipoPermitidoAsync(proveedor.IdDocumentoIdentidadTipo);
         if (tipo is null)
             errors.AddModelError(nameof(proveedor.NumeroDocumento), "Selecciona un tipo de documento e ingresa un RUC de 11 dígitos.");
         else
         {
-            if (!ValidadorDocumentoIdentidad.EsValidoProveedor(proveedor.NumeroDocumento, tipo.Codigo, out var longitud))
-                errors.AddModelError(nameof(proveedor.NumeroDocumento), tipo.Codigo == "6" ? "Ingresa un RUC de 11 dígitos." : $"Ingresa un documento de {longitud} dígitos.");
-            else if (await db.Proveedor.AnyAsync(item => item.IdDocumentoIdentidadTipo == tipo.IdDocumentoIdentidadTipo
-                && item.NumeroDocumento == proveedor.NumeroDocumento && item.IdProveedor != excluirId))
-                errors.AddModelError(nameof(proveedor.NumeroDocumento), "Ya existe un proveedor con este documento.");
+            var regla = _reglas[tipo.Codigo];
+            await ValidarNumeroDocumentoAsync(proveedor.NumeroDocumento, regla,
+                () => db.Proveedor.AnyAsync(item => item.IdDocumentoIdentidadTipo == tipo.IdDocumentoIdentidadTipo
+                    && item.NumeroDocumento == proveedor.NumeroDocumento && item.IdProveedor != excluirId),
+                regla.MensajeProveedor, "Ya existe un proveedor con este documento.", errors);
             proveedor.Ruc = tipo.Codigo == "6" ? proveedor.NumeroDocumento : null;
         }
         if (string.IsNullOrWhiteSpace(proveedor.Direccion))
             errors.AddModelError(nameof(proveedor.Direccion), "Ingresa la dirección del proveedor.");
         await ValidarUbigeoAsync(proveedor.UbigeoCodigo, true, errors);
+    }
+
+    // Regla común (DRY) para cliente y proveedor: primero el formato y, solo si es válido, el duplicado.
+    private static async Task ValidarNumeroDocumentoAsync(string? numero, IReglaDocumento regla, Func<Task<bool>> existeDuplicado,
+        string mensajeFormato, string mensajeDuplicado, Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary errors)
+    {
+        if (!regla.EsValido(numero))
+            errors.AddModelError(nameof(Cliente.NumeroDocumento), mensajeFormato);
+        else if (await existeDuplicado())
+            errors.AddModelError(nameof(Cliente.NumeroDocumento), mensajeDuplicado);
     }
 
     private async Task ValidarUbigeoAsync(string? codigo, bool obligatorio, Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary errors)
@@ -90,10 +103,19 @@ public sealed class IdentificacionService(ApplicationDbContext db) : IUbigeoCons
             errors.AddModelError("UbigeoCodigo", "Selecciona un distrito válido del catálogo.");
     }
 
-    public async Task CargarCatalogosAsync(Microsoft.AspNetCore.Mvc.Controller controller, string? codigo)
+    private Task<DocumentoIdentidadTipo?> BuscarTipoPermitidoAsync(int? idTipo)
     {
-        controller.ViewBag.TiposDocumento = await db.DocumentoIdentidadTipos.AsNoTracking()
-            .Where(item => item.Estado && !item.Eliminado && (item.Codigo == "1" || item.Codigo == "4" || item.Codigo == "6"))
+        var codigos = CodigosPermitidos;
+        return db.DocumentoIdentidadTipos.AsNoTracking()
+            .FirstOrDefaultAsync(item => item.IdDocumentoIdentidadTipo == idTipo
+                && item.Estado && !item.Eliminado && codigos.Contains(item.Codigo));
+    }
+
+    public async Task<CatalogosIdentificacion> CargarCatalogosAsync(string? codigo)
+    {
+        var codigos = CodigosPermitidos;
+        var tipos = await db.DocumentoIdentidadTipos.AsNoTracking()
+            .Where(item => item.Estado && !item.Eliminado && codigos.Contains(item.Codigo))
             .OrderBy(item => item.Codigo).ToListAsync();
 
         var seleccionado = codigo is null ? null : await db.Ubigeos.AsNoTracking()
@@ -102,14 +124,13 @@ public sealed class IdentificacionService(ApplicationDbContext db) : IUbigeoCons
             .FirstOrDefaultAsync(item => item.IdUbigeo == seleccionado.IdParent);
         var departamento = provincia is null ? null : await db.Ubigeos.AsNoTracking()
             .FirstOrDefaultAsync(item => item.IdUbigeo == provincia.IdParent);
-        controller.ViewBag.Departamentos = await db.Ubigeos.AsNoTracking()
+        var departamentos = await db.Ubigeos.AsNoTracking()
             .Where(item => item.IdParent == 0).OrderBy(item => item.Descripcion).ToListAsync();
-        controller.ViewBag.Provincias = departamento is null ? new List<Ubigeo>() : await db.Ubigeos.AsNoTracking()
+        var provincias = departamento is null ? new List<Ubigeo>() : await db.Ubigeos.AsNoTracking()
             .Where(item => item.IdParent == departamento.IdUbigeo).OrderBy(item => item.Descripcion).ToListAsync();
-        controller.ViewBag.Distritos = provincia is null ? new List<Ubigeo>() : await db.Ubigeos.AsNoTracking()
+        var distritos = provincia is null ? new List<Ubigeo>() : await db.Ubigeos.AsNoTracking()
             .Where(item => item.IdParent == provincia.IdUbigeo).OrderBy(item => item.Descripcion).ToListAsync();
-        controller.ViewBag.DepartamentoSeleccionado = departamento?.Codigo;
-        controller.ViewBag.ProvinciaSeleccionada = provincia?.Codigo;
-        controller.ViewBag.DistritoSeleccionado = seleccionado?.Codigo;
+        return new CatalogosIdentificacion(tipos, departamentos, provincias, distritos,
+            departamento?.Codigo, provincia?.Codigo, seleccionado?.Codigo);
     }
 }

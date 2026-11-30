@@ -1,11 +1,12 @@
 @using ProyectoFinal.Models
 @{
-    var departamentos = (IEnumerable<Ubigeo>)ViewBag.Departamentos;
-    var provincias = (IEnumerable<Ubigeo>)ViewBag.Provincias;
-    var distritos = (IEnumerable<Ubigeo>)ViewBag.Distritos;
-    string? departamento = ViewBag.DepartamentoSeleccionado;
-    string? provincia = ViewBag.ProvinciaSeleccionada;
-    string? distrito = ViewBag.DistritoSeleccionado;
+    var catalogos = ((ProyectoFinal.Services.CatalogosIdentificacion)ViewData[ProyectoFinal.Services.CatalogosIdentificacion.ClaveVista]!);
+    var departamentos = catalogos.Departamentos;
+    var provincias = catalogos.Provincias;
+    var distritos = catalogos.Distritos;
+    string? departamento = catalogos.DepartamentoSeleccionado;
+    string? provincia = catalogos.ProvinciaSeleccionada;
+    string? distrito = catalogos.DistritoSeleccionado;
 }
 <fieldset class="ubigeo-selector" data-ubigeo-selector data-url="@Url.Action("Hijos", "Ubigeos")">
     <legend>Ubigeo <span class="field-optional" data-ubigeo-optional>(opcional para DNI)</span></legend>
