@@ -29,11 +29,12 @@ public sealed class IdentificacionService(ApplicationDbContext db) : IUbigeoCons
                 && item.Estado && !item.Eliminado && (item.Codigo == "1" || item.Codigo == "6"));
         if (tipo is null)
             errors.AddModelError(nameof(cliente.IdDocumentoIdentidadTipo), "Selecciona DNI o RUC.");
-        else if (!ValidadorDocumentoIdentidad.EsValidoCliente(cliente.NumeroDocumento, tipo.Codigo))
-            errors.AddModelError(nameof(cliente.NumeroDocumento), $"Ingresa un {(tipo.Codigo == "1" ? "DNI de 8" : "RUC de 11")} dígitos.");
-        else if (await db.Cliente.AnyAsync(item => item.IdDocumentoIdentidadTipo == tipo.IdDocumentoIdentidadTipo
-            && item.NumeroDocumento == cliente.NumeroDocumento && item.IdCliente != excluirId))
-            errors.AddModelError(nameof(cliente.NumeroDocumento), "Ya existe un cliente con este documento.");
+        else
+            await ValidarNumeroDocumentoAsync(cliente.NumeroDocumento, tipo.Codigo,
+                () => db.Cliente.AnyAsync(item => item.IdDocumentoIdentidadTipo == tipo.IdDocumentoIdentidadTipo
+                    && item.NumeroDocumento == cliente.NumeroDocumento && item.IdCliente != excluirId),
+                $"Ingresa un {(tipo.Codigo == "1" ? "DNI de 8" : "RUC de 11")} dígitos.",
+                "Ya existe un cliente con este documento.", errors);
 
         if (tipo?.Codigo == "6" && string.IsNullOrWhiteSpace(cliente.Direccion))
             errors.AddModelError(nameof(cliente.Direccion), "La dirección es obligatoria para clientes con RUC.");
@@ -65,16 +66,26 @@ public sealed class IdentificacionService(ApplicationDbContext db) : IUbigeoCons
             errors.AddModelError(nameof(proveedor.NumeroDocumento), "Selecciona un tipo de documento e ingresa un RUC de 11 dígitos.");
         else
         {
-            if (!ValidadorDocumentoIdentidad.EsValidoProveedor(proveedor.NumeroDocumento, tipo.Codigo, out var longitud))
-                errors.AddModelError(nameof(proveedor.NumeroDocumento), tipo.Codigo == "6" ? "Ingresa un RUC de 11 dígitos." : $"Ingresa un documento de {longitud} dígitos.");
-            else if (await db.Proveedor.AnyAsync(item => item.IdDocumentoIdentidadTipo == tipo.IdDocumentoIdentidadTipo
-                && item.NumeroDocumento == proveedor.NumeroDocumento && item.IdProveedor != excluirId))
-                errors.AddModelError(nameof(proveedor.NumeroDocumento), "Ya existe un proveedor con este documento.");
+            await ValidarNumeroDocumentoAsync(proveedor.NumeroDocumento, tipo.Codigo,
+                () => db.Proveedor.AnyAsync(item => item.IdDocumentoIdentidadTipo == tipo.IdDocumentoIdentidadTipo
+                    && item.NumeroDocumento == proveedor.NumeroDocumento && item.IdProveedor != excluirId),
+                tipo.Codigo == "6" ? "Ingresa un RUC de 11 dígitos." : $"Ingresa un documento de {ValidadorDocumentoIdentidad.Longitud(tipo.Codigo)} dígitos.",
+                "Ya existe un proveedor con este documento.", errors);
             proveedor.Ruc = tipo.Codigo == "6" ? proveedor.NumeroDocumento : null;
         }
         if (string.IsNullOrWhiteSpace(proveedor.Direccion))
             errors.AddModelError(nameof(proveedor.Direccion), "Ingresa la dirección del proveedor.");
         await ValidarUbigeoAsync(proveedor.UbigeoCodigo, true, errors);
+    }
+
+    // Regla común (DRY) para cliente y proveedor: primero el formato y, solo si es válido, el duplicado.
+    private static async Task ValidarNumeroDocumentoAsync(string? numero, string codigo, Func<Task<bool>> existeDuplicado,
+        string mensajeFormato, string mensajeDuplicado, Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary errors)
+    {
+        if (!ValidadorDocumentoIdentidad.EsValido(numero, codigo))
+            errors.AddModelError(nameof(Cliente.NumeroDocumento), mensajeFormato);
+        else if (await existeDuplicado())
+            errors.AddModelError(nameof(Cliente.NumeroDocumento), mensajeDuplicado);
     }
 
     private async Task ValidarUbigeoAsync(string? codigo, bool obligatorio, Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary errors)
