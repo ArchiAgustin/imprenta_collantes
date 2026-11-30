@@ -14,7 +14,7 @@ public sealed class ValidadorDocumentoCaracterizacionTests
     {
         using var db = PrepararBase();
         var errors = new ModelStateDictionary();
-        var (tipo, numero) = await new IdentificacionService(db).ValidarClienteAsync(
+        var (tipo, numero) = await new IdentificacionService(db, ReglasDePrueba.DniYRuc).ValidarClienteAsync(
             NuevoCliente(1, "12345678"), null, errors);
 
         Assert.Equal("1", tipo?.Codigo);
@@ -27,7 +27,7 @@ public sealed class ValidadorDocumentoCaracterizacionTests
     {
         using var db = PrepararBase();
         var errors = new ModelStateDictionary();
-        await new IdentificacionService(db).ValidarClienteAsync(NuevoCliente(1, "1234567"), null, errors);
+        await new IdentificacionService(db, ReglasDePrueba.DniYRuc).ValidarClienteAsync(NuevoCliente(1, "1234567"), null, errors);
 
         Assert.Equal("Ingresa un DNI de 8 dígitos.", errors[nameof(Cliente.NumeroDocumento)]!.Errors[0].ErrorMessage);
     }
@@ -37,7 +37,7 @@ public sealed class ValidadorDocumentoCaracterizacionTests
     {
         using var db = PrepararBase();
         var errors = new ModelStateDictionary();
-        var (tipo, numero) = await new IdentificacionService(db).ValidarClienteAsync(
+        var (tipo, numero) = await new IdentificacionService(db, ReglasDePrueba.DniYRuc).ValidarClienteAsync(
             NuevoCliente(6, "20123456789"), null, errors);
 
         Assert.Equal("6", tipo?.Codigo);
@@ -50,7 +50,7 @@ public sealed class ValidadorDocumentoCaracterizacionTests
     {
         using var db = PrepararBase();
         var errors = new ModelStateDictionary();
-        await new IdentificacionService(db).ValidarClienteAsync(NuevoCliente(6, "2012345678"), null, errors);
+        await new IdentificacionService(db, ReglasDePrueba.DniYRuc).ValidarClienteAsync(NuevoCliente(6, "2012345678"), null, errors);
 
         Assert.Equal("Ingresa un RUC de 11 dígitos.", errors[nameof(Cliente.NumeroDocumento)]!.Errors[0].ErrorMessage);
     }
@@ -61,7 +61,7 @@ public sealed class ValidadorDocumentoCaracterizacionTests
         using var db = PrepararBase();
         var errors = new ModelStateDictionary();
         var cliente = NuevoCliente(1, " 12345678 ");
-        var (_, numero) = await new IdentificacionService(db).ValidarClienteAsync(cliente, null, errors);
+        var (_, numero) = await new IdentificacionService(db, ReglasDePrueba.DniYRuc).ValidarClienteAsync(cliente, null, errors);
 
         Assert.True(errors.IsValid);
         Assert.Equal("12345678", numero);
