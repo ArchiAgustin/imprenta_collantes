@@ -173,13 +173,15 @@ b574222 refactor(identificacion): unificar regla de documento y duplicados (CR-0
 
 Este reporte se agrega en un commit posterior de la rama `docs/E2-cierre`.
 
-| Rama | Contenido | Pull Request |
-|---|---|---|
-| `refactor/CR-02-regla-documento-unica` | CR-02 | [completar al abrir el PR] |
-| `refactor/CR-03-estrategias-documento` | CR-03 | [completar al abrir el PR] |
-| `feature/CR-04-carne-extranjeria` | CR-04 | [completar al abrir el PR] |
-| `docs/E2-cierre` | CHANGELOG y este reporte | [completar al abrir el PR] |
-| `develop` → `main` | Publicación de v1.1.0 | [completar al abrir el PR] |
+| Rama | Contenido | Pull Request | Revisión | Merge commit |
+|---|---|---|---|---|
+| `refactor/CR-02-regla-documento-unica` | CR-02 (`b574222`) | [PR #7](https://github.com/ArchiAgustin/imprenta_collantes/pull/7) | Ulloa Ruiz (aprobación registrada después de la integración) | `2d2476c` |
+| `refactor/CR-03-estrategias-documento` | CR-03 (`ff0ba11`) | [PR #8](https://github.com/ArchiAgustin/imprenta_collantes/pull/8) | Peralta Garcia (aprobó antes de la integración) | `c6f097f` |
+| `feature/CR-04-carne-extranjeria` | CR-04 (`5ece75c`) | [PR #9](https://github.com/ArchiAgustin/imprenta_collantes/pull/9) | Ulloa Ruiz (aprobación registrada 13 s después de la integración) | `d9b08af` |
+| `docs/E2-cierre` | CHANGELOG y este reporte | [completar al abrir el PR] | — | — |
+| `develop` → `main` | Publicación de v1.1.0 | [completar al abrir el PR] | — | — |
+
+Los tres PR tuvieron `build-and-test` en verde antes de integrarse: [81 pruebas](https://github.com/ArchiAgustin/imprenta_collantes/actions/runs/46453198052) (PR #7), [89](https://github.com/ArchiAgustin/imprenta_collantes/actions/runs/46457239934) (PR #8) y [95](https://github.com/ArchiAgustin/imprenta_collantes/actions/runs/46510840963) (PR #9).
 
 Release `v1.1.0`: [completar al publicarla; la URL será `/releases/tag/v1.1.0`].
 
@@ -261,7 +263,7 @@ Release `v1.1.0`: [completar al publicarla; la URL será `/releases/tag/v1.1.0`]
 1. **Ramas:** `https://github.com/ArchiAgustin/imprenta_collantes/branches`, con las ramas `refactor/CR-02-…`, `refactor/CR-03-…`, `feature/CR-04-…` y `docs/E2-cierre`.
 2. **Commits de E2:** `https://github.com/ArchiAgustin/imprenta_collantes/commits/main`, con los 4 commits de Peter y los merges de los PR.
 3. **Gráfico de ramas:** `https://github.com/ArchiAgustin/imprenta_collantes/network`.
-4. **Un PR por CR:** la pestaña *Conversation* de cada PR, con el título, el estado **Merged**, el cuadro «… approved these changes» de otro integrante y los checks en verde.
+4. **Un PR por CR:** la pestaña *Conversation* de cada PR, con el título, el estado **Merged**, el cuadro «… approved these changes» de otro integrante y los checks en verde. Para mostrar una revisión hecha antes de integrar, usar el [PR #8](https://github.com/ArchiAgustin/imprenta_collantes/pull/8), aprobado por HugoAPG96 antes del merge.
 5. **Diff de CR-04:** la pestaña *Files changed* del PR de CR-04, para que se vea que solo cambian `ReglaCarneExtranjeria.cs` y una línea de `Program.cs`, más pruebas, ficha y script. Es la evidencia del OCP.
 6. **GitHub Actions:** el paso *Ejecutar pruebas* de cada PR, con `Total tests` 81, 89 y 95, y `Passed` igual al total.
 7. **Pruebas locales:** la terminal con `dotnet test ProyectoFinal.sln` terminando en «Correctas! … Superado: 95, Total: 95».
