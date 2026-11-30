@@ -52,7 +52,7 @@ public sealed class ControlDuplicadosDocumentoTests
         Assert.Equal("Ya existe un proveedor con este documento.", errors[nameof(Proveedor.NumeroDocumento)]!.Errors[0].ErrorMessage);
     }
 
-    private static IdentificacionService Servicio(ApplicationDbContext db) => new(db);
+    private static IdentificacionService Servicio(ApplicationDbContext db) => new(db, ReglasDePrueba.DniYRuc);
 
     private static ApplicationDbContext PrepararBase()
     {
