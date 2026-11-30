@@ -178,12 +178,12 @@ Este reporte se agrega en un commit posterior de la rama `docs/E2-cierre`.
 | `refactor/CR-02-regla-documento-unica` | CR-02 (`b574222`) | [PR #7](https://github.com/ArchiAgustin/imprenta_collantes/pull/7) | Ulloa Ruiz (aprobación registrada después de la integración) | `2d2476c` |
 | `refactor/CR-03-estrategias-documento` | CR-03 (`ff0ba11`) | [PR #8](https://github.com/ArchiAgustin/imprenta_collantes/pull/8) | Peralta Garcia (aprobó antes de la integración) | `c6f097f` |
 | `feature/CR-04-carne-extranjeria` | CR-04 (`5ece75c`) | [PR #9](https://github.com/ArchiAgustin/imprenta_collantes/pull/9) | Ulloa Ruiz (aprobación registrada 13 s después de la integración) | `d9b08af` |
-| `docs/E2-cierre` | CHANGELOG y este reporte | [completar al abrir el PR] | — | — |
-| `develop` → `main` | Publicación de v1.1.0 | [completar al abrir el PR] | — | — |
+| `docs/E2-cierre` | CHANGELOG y este reporte | [PR #10](https://github.com/ArchiAgustin/imprenta_collantes/pull/10) | Sin revisión: solo documentación, integrado por Collantes Correa | — |
+| `develop` → `main` | Publicación de v1.1.0 | PR de publicación hacia `main` | Sin revisión: solo publica lo ya integrado en `develop` | — |
 
 Los tres PR tuvieron `build-and-test` en verde antes de integrarse: [81 pruebas](https://github.com/ArchiAgustin/imprenta_collantes/actions/runs/46453198052) (PR #7), [89](https://github.com/ArchiAgustin/imprenta_collantes/actions/runs/46457239934) (PR #8) y [95](https://github.com/ArchiAgustin/imprenta_collantes/actions/runs/46510840963) (PR #9).
 
-Release `v1.1.0`: [completar al publicarla; la URL será `/releases/tag/v1.1.0`].
+Release `v1.1.0`: <https://github.com/ArchiAgustin/imprenta_collantes/releases/tag/v1.1.0> (etiqueta anotada sobre el merge de `develop` en `main`).
 
 > Los hashes cambian solo si los PR se integran con «Squash and merge». Usen **«Create a merge commit»**, como en el Entregable 1.
 

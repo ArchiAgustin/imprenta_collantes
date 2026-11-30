@@ -5,7 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
-## [1.1.0] - pendiente de publicación
+## [1.1.0] - 2026-11-30
 
 ### Añadido
 - CR-03: interfaz `IReglaDocumento` con las estrategias `ReglaDni` y `ReglaRuc`, registradas en `Program.cs` e inyectadas en `IdentificacionService` (OCP + IoC).
